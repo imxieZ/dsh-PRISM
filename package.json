@@ -1,0 +1,66 @@
+{
+  "name": "dsh-prism-research",
+  "version": "0.1.0",
+  "description": "Prism research bundle for DeepSeek Harness",
+  "type": "module",
+  "main": "./dsh-plugin/lib/index.js",
+  "files": [
+    "dsh-plugin/lib",
+    "dsh-plugin/cordis.patch.yml",
+    "dsh-workbench/lib/client.js"
+  ],
+  "engines": {
+    "node": ">=24",
+    "dsh": "0.2.2-rc.5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./dsh-plugin/cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-api-workspace-controller",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  },
+  "exports": {
+    ".": "./dsh-plugin/lib/index.js",
+    "./role": "./dsh-plugin/lib/role.js",
+    "./client": "./dsh-workbench/lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-storage-domain": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.5",
+    "zod": "4.6.6"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-storage-domain": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-typert-protocol": {
+      "optional": true
+    },
+    "zod": {
+      "optional": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/imxieZ/prism.git"
+  },
+  "homepage": "https://github.com/imxieZ/prism#readme"
+}

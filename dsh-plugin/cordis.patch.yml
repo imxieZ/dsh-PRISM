@@ -1,0 +1,91 @@
+- insert:
+    - id: prism-research-host
+      name: dsh-prism-research
+    - id: prism-research-preset
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: prism-research
+        name: Prism Research Lead
+        description: Plan research and distinguish evidence from hypotheses.
+        plugins:
+          - id: role
+            name: dsh-prism-research/role
+            config: { role: lead }
+          - id: subagent
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: spawn
+              maxDepth: 1
+              agentPreset: prism-reader
+              allowedAgentPresets: [prism-reader, prism-audit, prism-coding, prism-experiment]
+          - id: subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+    - id: prism-reader-preset
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: prism-reader
+        name: Prism Literature Reader
+        plugins:
+          - id: role
+            name: dsh-prism-research/role
+            config: { role: reader }
+          - id: subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config: { interrupt: false }
+          - id: web
+            name: '@deepseek-ai/dsh-tool-web'
+            config: { fetch: true }
+    - id: prism-audit-preset
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: prism-audit
+        name: Prism Evidence Auditor
+        plugins:
+          - id: role
+            name: dsh-prism-research/role
+            config: { role: audit }
+          - id: subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config: { interrupt: false }
+    - id: prism-coding-preset
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: prism-coding
+        name: Prism Coding Agent
+        plugins:
+          - id: role
+            name: dsh-prism-research/role
+            config: { role: coding }
+          - id: fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config: { applyPatch: true }
+          - id: fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config: { sampleOverCapGlobResults: false }
+
+          - id: bash
+            name: '@deepseek-ai/dsh-tool-bash'
+          - id: jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config: { interrupt: false }
+    - id: prism-experiment-preset
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: prism-experiment
+        name: Prism Experiment Agent
+        plugins:
+          - id: role
+            name: dsh-prism-research/role
+            config: { role: experiment }
+          - id: fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config: { applyPatch: true }
+          - id: bash
+            name: '@deepseek-ai/dsh-tool-bash'
+          - id: jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config: { interrupt: false }
