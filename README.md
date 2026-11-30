@@ -34,4 +34,4 @@ This repository contains the ready-to-install bundle. It does not include the Ty
 
 ## License
 
-Marked, DOMPurify, and Lucide license notices are included beside their vendored assets under `dsh-workbench/src/`.
+The built Client entry point retains the Lucide, Marked, and DOMPurify license notices in its header.
