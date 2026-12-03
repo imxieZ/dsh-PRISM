@@ -1,39 +1,45 @@
-# Prism for DeepSeek Harness
+# Prism Auto Research for DeepSeek Harness
 
-Prism is a research bundle for DeepSeek Harness (DSH). One install adds the Prism Research Lead and research tools to the Host, plus the research workbench to DSH Web and Desktop.
+Prism Auto Research 是 DeepSeek Harness（DSH）的科研 Agent 和工作台插件。它把文献调研、研究地图、Idea 管理、实验和论文写作接入 DSH Web 与桌面端的会话视图。
 
-## Install
+[English](#english) · [问题反馈](https://github.com/imxieZ/dsh-PRISM/issues) · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 
-Use the profile you launch with DSH (`desktop`, `web`, or your own profile name):
+## 功能
+
+- **论文调研与研究地图**。检索文献，管理论文、研究问题、方法与证据的关系。
+- **Idea 与证据审计**。记录研究想法，按版本保留证据及审计结果。
+- **实验与写作**。科研主 Agent 可委派阅读、审计、编码和实验子 Agent。在会话中查看实验子 Agent、日志及产物，通过 DSH 工作区文件面板访问论文文件。
+- **可选 SSH 执行**。配置 DSH SSH helper 后，可将实验子 Agent 的命令与文件操作放到远端工作目录。
+
+## 安装
+
+需要 DeepSeek Harness `0.2.2-rc.5`。使用独立 CLI 时还需要 Node.js 24 或更新版本。
 
 ```sh
 dsh plugin --profile desktop add github:imxieZ/dsh-PRISM
 ```
 
-Replace `desktop` with your profile name if needed, then restart DSH. Configure a model, create a new Workspace for a research project, and select **Prism Research Lead** for the first conversation.
+把 `desktop` 换成实际使用的 profile。重启 DSH，配置模型，再从左侧栏点击 **开启新的研究项目**，选择项目目录并打开 **Prism Research Lead** 会话。
 
-This repository includes the built Host and Client entry points. GitHub installation uses these prebuilt entry points.
+`dsh-PRISM` 提供预构建的 Host 与 Client，安装无需运行构建脚本。安装包名为 `dsh-plugin-prism-auto-research`。
 
-If the same profile already has the previous `dsh-prism-research` package, stop DSH and remove that package before installing this one. Keep the same DSH Home, profile, and Workspace directories to resume your research sessions. If the profile uses a custom pnpm store, pass the same `--store-dir` for both commands.
+### 升级和卸载
 
-## Remove
+同一 profile 已装旧包 `dsh-prism-research` 时，先关闭 DSH，移除旧包，再运行上面的安装命令。继续使用原来的 DSH Home、profile 和工作区目录，即可恢复已有科研会话。如果 profile 使用了自定义 pnpm store，安装和移除时沿用同一个 `--store-dir`。
 
 ```sh
+# 移除旧包
+dsh plugin --profile desktop remove dsh-prism-research
+# 卸载当前版本
 dsh plugin --profile desktop remove dsh-plugin-prism-auto-research
 ```
 
-Use the same profile name that you used during installation.
+## English
 
-## Compatibility
+Prism Auto Research adds a research agent and workbench to DeepSeek Harness (DSH) Web and Desktop. Search papers, connect evidence in a research map, track ideas, delegate experiments, and open logs, artifacts, and paper files in the DSH workspace.
 
-- DeepSeek Harness `0.2.2-rc.5`
-- Node.js 24 or later
-- DSH Web and Desktop client modules
+Install the prebuilt bundle with `dsh plugin --profile desktop add github:imxieZ/dsh-PRISM`. Use the profile you launch with DSH, restart, configure a model, and choose **Prism Research Lead** in a Prism research project. The bundle supports DSH `0.2.2-rc.5`. If upgrading from `dsh-prism-research`, remove that package from the same profile first, then reuse the same DSH Home and workspaces.
 
-The bundle uses DSH for sessions, models, workspaces, subagents, jobs, and files. Prism adds research roles, literature and evidence tools, a persistent research graph, and the workbench views.
+## Source and notices
 
-This directory is generated from the [Prism DSH source repository](https://github.com/imxieZ/dsh-plugin-PRISM-Auto-Research). It does not include the TypeScript source or run install-time build scripts.
-
-## License
-
-The built Client entry point retains the Lucide, Marked, and DOMPurify license notices in its header.
+The prebuilt bundle is generated from [dsh-plugin-PRISM-Auto-Research](https://github.com/imxieZ/dsh-plugin-PRISM-Auto-Research). Lucide, Marked, and DOMPurify license notices are retained in the built Client.

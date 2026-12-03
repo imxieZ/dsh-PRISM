@@ -1,7 +1,18 @@
 {
   "name": "dsh-plugin-prism-auto-research",
   "version": "0.1.0",
-  "description": "Prism research bundle for DeepSeek Harness",
+  "description": "Prism Auto Research adds literature review, research maps, idea tracking, experiment agents, and a research workbench to DeepSeek Harness.",
+  "author": "imxieZ",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "auto-research",
+    "research-agent",
+    "literature-review",
+    "research-workbench",
+    "scientific-research"
+  ],
   "type": "module",
   "main": "./host/lib/index.js",
   "files": [
