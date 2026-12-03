@@ -1,13 +1,13 @@
 {
-  "name": "dsh-prism-research",
+  "name": "dsh-plugin-prism-auto-research",
   "version": "0.1.0",
   "description": "Prism research bundle for DeepSeek Harness",
   "type": "module",
-  "main": "./dsh-plugin/lib/index.js",
+  "main": "./host/lib/index.js",
   "files": [
-    "dsh-plugin/lib",
-    "dsh-plugin/cordis.patch.yml",
-    "dsh-workbench/lib/client.js"
+    "host/lib",
+    "host/cordis.patch.yml",
+    "client/lib/client.js"
   ],
   "engines": {
     "node": ">=24",
@@ -15,7 +15,7 @@
   },
   "dsh": {
     "bundle": {
-      "patch": "./dsh-plugin/cordis.patch.yml"
+      "patch": "./host/cordis.patch.yml"
     },
     "client": {
       "platform": "web",
@@ -33,10 +33,11 @@
     }
   },
   "exports": {
-    ".": "./dsh-plugin/lib/index.js",
-    "./role": "./dsh-plugin/lib/role.js",
-    "./client": "./dsh-workbench/lib/client.js",
-    "./package.json": "./package.json"
+    ".": "./host/lib/index.js",
+    "./role": "./host/lib/role.js",
+    "./ssh-execution": "./host/lib/ssh-execution.js",
+    "./package.json": "./package.json",
+    "./client": "./client/lib/client.js"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
@@ -60,7 +61,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/imxieZ/prism.git"
+    "url": "https://github.com/imxieZ/dsh-plugin-PRISM-Auto-Research.git"
   },
-  "homepage": "https://github.com/imxieZ/prism#readme"
+  "homepage": "https://github.com/imxieZ/dsh-PRISM#readme"
 }

@@ -1,6 +1,6 @@
 - insert:
     - id: prism-research-host
-      name: dsh-prism-research
+      name: dsh-plugin-prism-auto-research
     - id: prism-research-preset
       name: '@deepseek-ai/dsh-agent-preset'
       config:
@@ -9,7 +9,7 @@
         description: Plan research and distinguish evidence from hypotheses.
         plugins:
           - id: role
-            name: dsh-prism-research/role
+            name: dsh-plugin-prism-auto-research/role
             config: { role: lead }
           - id: subagent
             name: '@deepseek-ai/dsh-tool-subagent'
@@ -17,7 +17,7 @@
               provider: spawn
               maxDepth: 1
               agentPreset: prism-reader
-              allowedAgentPresets: [prism-reader, prism-audit, prism-coding, prism-experiment]
+              allowedAgentPresets: [prism-reader, prism-audit, prism-coding, prism-experiment, prism-experiment-ssh]
           - id: subagent-control
             name: '@deepseek-ai/dsh-tool-subagent-control'
     - id: prism-reader-preset
@@ -27,7 +27,7 @@
         name: Prism Literature Reader
         plugins:
           - id: role
-            name: dsh-prism-research/role
+            name: dsh-plugin-prism-auto-research/role
             config: { role: reader }
           - id: subagent-control
             name: '@deepseek-ai/dsh-tool-subagent-control'
@@ -42,7 +42,7 @@
         name: Prism Evidence Auditor
         plugins:
           - id: role
-            name: dsh-prism-research/role
+            name: dsh-plugin-prism-auto-research/role
             config: { role: audit }
           - id: subagent-control
             name: '@deepseek-ai/dsh-tool-subagent-control'
@@ -54,7 +54,7 @@
         name: Prism Coding Agent
         plugins:
           - id: role
-            name: dsh-prism-research/role
+            name: dsh-plugin-prism-auto-research/role
             config: { role: coding }
           - id: fs
             name: '@deepseek-ai/dsh-tool-fs'
@@ -77,7 +77,7 @@
         name: Prism Experiment Agent
         plugins:
           - id: role
-            name: dsh-prism-research/role
+            name: dsh-plugin-prism-auto-research/role
             config: { role: experiment }
           - id: fs
             name: '@deepseek-ai/dsh-tool-fs'

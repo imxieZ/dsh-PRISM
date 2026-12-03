@@ -7,6 +7,15 @@ export function containedBy(root        , path        ) {
   return local !== '..' && !local.startsWith('..' + sep) && !isAbsolute(local)
 }
 
+export function parseMetrics(bytes            ) {
+  const parsed = JSON.parse(Buffer.from(bytes).toString('utf8'))
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Object.keys(parsed).length ||
+    Object.values(parsed).some(value => !Number.isFinite(value))) {
+    throw new Error('Metrics must be a nonempty JSON object of finite numbers')
+  }
+  return parsed                          
+}
+
 export async function readArtifact(workspace        , path        , signal             , metrics = false) {
   if (isAbsolute(path) || !path.startsWith('experiments/')) throw new Error('Use a path under experiments/')
   const expectedRoot = resolve(workspace, 'experiments')
@@ -30,12 +39,7 @@ export async function readArtifact(workspace        , path        , signal      
     }
     const artifact = { path: relative(workspace, file), size, sha256: hash.digest('hex') }
     if (!metrics) return { artifact }
-    const parsed = JSON.parse(Buffer.concat(parts).toString('utf8'))
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Object.keys(parsed).length ||
-        Object.values(parsed).some(value => !Number.isFinite(value))) {
-      throw new Error('Metrics must be a nonempty JSON object of finite numbers')
-    }
-    return { artifact, metrics: parsed                           }
+    return { artifact, metrics: parseMetrics(Buffer.concat(parts)) }
   } finally {
     await handle.close()
   }

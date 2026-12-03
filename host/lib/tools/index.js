@@ -16,6 +16,7 @@ export const presets                       = {
   lead: 'prism-research', reader: 'prism-reader', audit: 'prism-audit',
   coding: 'prism-coding', experiment: 'prism-experiment',
 }
+export const remoteExperimentPreset = 'prism-experiment-ssh'
 
 const string = { type: 'string', required: true }         
 const optionalString = { type: 'string' }         
@@ -33,10 +34,10 @@ const output = {
 
                                                       
 
-export async function researchScope(ctx         , exec            , role      ) {
+export async function researchScope(ctx         , exec            , role      , preset = presets[role]) {
   const { agent, signal } = exec
   signal.throwIfAborted()
-  if (!agent || ctx.agentPresets.composedPreset(agent.ctx) !== presets[role]) throw new Error('Prism preset mismatch')
+  if (!agent || ctx.agentPresets.composedPreset(agent.ctx) !== preset) throw new Error('Prism preset mismatch')
   const root = ctx.subagents.rootOf(agent)
   if (ctx.agentPresets.composedPreset(root.ctx) !== presets.lead || (role !== 'lead' && root === agent)) {
     throw new Error('A Prism research tree is required')
@@ -57,11 +58,11 @@ export async function checkExecutionDirectory(
   if (!containedBy(workspace.path, intended)) throw new Error('Execution directory is outside the research Workspace')
 }
 
-export function registerResearchTools(ctx         , store            , role      ) {
+export function registerResearchTools(ctx         , store            , role      , remote = false) {
   const register = (definition                                  ) => {
     ctx.effect(() => ctx.tools.register(defineTool(definition)))
   }
-  const project = (exec            ) => researchScope(ctx, exec, role)
+  const project = (exec            ) => researchScope(ctx, exec, role, remote ? remoteExperimentPreset : presets[role])
 
   register({
     name: 'get_node',
@@ -79,12 +80,13 @@ export function registerResearchTools(ctx         , store            , role     
       const count = [node_id, node_ids, node_type].filter(value => value !== undefined).length
       if (count > 1 || node_ids?.length === 0 || node_ids?.length > 30) throw new Error('Select one node selector and up to 30 IDs')
       if (max_chars < 1 || max_chars > 30_000) throw new Error('max_chars must be between 1 and 30000')
+      const matching = node_type ? state.nodes.filter(node => node.kind === node_type) : state.nodes
       const selected = node_id ? [getNode(state, node_id)]
         : node_ids ? [...new Set        (node_ids)].map(id => getNode(state, id))
-        : state.nodes.filter(node => !node_type || node.kind === node_type).slice(-30)
+        : matching.slice(-30)
       return {
         revision: state.revision,
-        total: state.nodes.filter(node => !node_type || node.kind === node_type).length,
+        total: matching.length,
         nodes: selected.map(node => ({
           ...node, content: node.content.slice(0, max_chars), truncated: node.content.length > max_chars,
           ...(include_relations ? { relations: state.relations.filter(edge => edge.active !== false && [edge.source, edge.target].includes(node.id)).slice(-100) } : {}),
@@ -249,7 +251,9 @@ export function registerResearchTools(ctx         , store            , role     
   if (role === 'experiment') {
     register({
       name: 'record_experiment',
-      description: 'Record a settled Job owned by this experiment agent, with hashes of published files under experiments/. Then notify lead using send_message.',
+      description: remote
+        ? 'Record a settled Job with file paths relative to the SSH run directory, such as run.log and metrics.json. The files stay on the server and can be opened from the workbench. Then notify lead with send_message.'
+        : 'Record a settled Job owned by this experiment agent, with hashes of published files under experiments/. Then notify lead using send_message.',
       parameters: { job_id: string, summary: string, artifact_paths: { ...strings, required: true }, metrics_path: optionalString },
       output,
       async execute(args, exec) {
@@ -259,7 +263,9 @@ export function registerResearchTools(ctx         , store            , role     
         const paths = [...new Set        (args.artifact_paths)]
         if (paths.length > 20 || (args.metrics_path && !paths.includes(args.metrics_path))) throw new Error('Supply up to 20 artifacts, including metrics_path when present')
         if (job.status === 'completed' && paths.length === 0) throw new Error('Publish at least one artifact for a completed experiment')
-        const published = await Promise.all(paths.map(path => readArtifact(workspace.path, path, exec.signal, path === args.metrics_path)))
+        const published = await Promise.all(paths.map(path => remote
+          ? ctx.prismSshExecution.publish(agent, path, exec.signal, path === args.metrics_path)
+          : readArtifact(workspace.path, path, exec.signal, path === args.metrics_path)))
         const metrics = published.find(item => item.metrics)?.metrics
         return store.transact(workspace.id, exec.signal, state => {
           const record = {

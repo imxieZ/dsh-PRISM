@@ -1,7 +1,11 @@
                                                   
 import { createTypertRemoteInfo, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdir, realpath, rename, rm, writeFile } from 'node:fs/promises'
+import { posix, resolve } from 'node:path'
 import { z } from 'zod'
 import { getNode,                 } from './graph.js'
+import { connectionReport, loadServer, saveServer, serverFields, testServer } from './ssh-settings.js'
 
 const request = z.strictObject({
   workspaceId: z.string().min(1).max(100),
@@ -20,7 +24,7 @@ const result = z.object({
   detail: z.record(z.string(), z.unknown()).optional(),
 })
 
-const pkg = 'dsh-prism-research'
+const pkg = 'dsh-plugin-prism-auto-research'
 const inputCodec = {
   mode: 'strict'         ,
   typeSymbol: pkg + '#SnapshotRequest',
@@ -35,6 +39,11 @@ const createProjectRequest = z.strictObject({
 const createProjectResult = z.object({ workspaceId: z.string() })
 const projectRequest = z.strictObject({ workspaceId: z.string().min(1).max(100) })
 const projectResult = z.object({ prismProject: z.boolean() })
+const artifactRequest = z.strictObject({ workspaceId: z.string().min(1).max(100), sessionId: z.string().min(1).max(100), path: z.string().min(1).max(300) })
+const artifactResult = z.object({ path: z.string() })
+const serverRevision = z.string().regex(/^[a-f0-9]{64}$/)
+const serverState = z.object({ fields: serverFields.nullable(), revision: serverRevision.nullable(), override: z.boolean() })
+const serverSave = z.strictObject({ fields: serverFields, revision: serverRevision.nullable() })
 const projectSchema = (schema           , name        , description        ) => ({
   mode: 'strict'         ,
   typeSymbol: pkg + '#' + name,
@@ -55,8 +64,12 @@ const projectMethod = (input           , output           , name        , descri
 const remotes = createTypertRemoteInfo({
   package: pkg,
   methods: {
-    'prism/createProject': projectMethod(createProjectRequest, createProjectResult, 'CreateProject', 'Create a Prism research Workspace.'),
+    'prism/createProject': projectMethod(createProjectRequest, createProjectResult, 'CreateProject', 'Register the selected directory as a Prism research Workspace.'),
     'prism/project': projectMethod(projectRequest, projectResult, 'Project', 'Read the Prism origin of a DSH Workspace.'),
+    'prism/openRemoteArtifact': projectMethod(artifactRequest, artifactResult, 'OpenRemoteArtifact', 'Fetch an indexed SSH experiment artifact for the DSH file preview.'),
+    'prism/remoteServer': projectMethod(z.strictObject({}), serverState, 'RemoteServer', 'Read the owner’s SSH experiment settings.'),
+    'prism/testRemoteServer': projectMethod(serverFields, connectionReport, 'TestRemoteServer', 'Test the proposed SSH experiment server.'),
+    'prism/saveRemoteServer': projectMethod(serverSave, connectionReport.extend({ revision: serverRevision }), 'SaveRemoteServer', 'Save SSH settings for the next start.'),
     'prism/snapshot': {
       service: 'prismController',
       description: 'Read the research graph and experiment records in a DSH Workspace.',
@@ -93,11 +106,10 @@ class PrismController extends TypertRemoteService {
   async createProject({ title, directory, requestId }                                      ) {
     this.requireOwner()
     this.ctx.invocation.signal.throwIfAborted()
-    const registry = this.ctx.workspaceRegistry
-    // Native create returns the existing record on a path collision, even if
-    // the sidebar registered it concurrently. Use a claim to identify our own write.
+    // The native registry reuses a record for the same canonical path. The
+    // claim distinguishes a retried Prism request from an ordinary workspace.
     const claimTitle = `Prism (${requestId})`
-    const workspace = await registry.create(directory, claimTitle)
+    const workspace = await this.ctx.workspaceRegistry.create(directory, claimTitle)
     if (this.graph.projectRequestId(workspace.id) !== requestId) {
       if (workspace.title !== claimTitle) {
         throw new RemoteError('prism/workspace-exists', '此目录已登记为 DSH 工作区，请选择其他目录或新建文件夹。', {})
@@ -115,6 +127,57 @@ class PrismController extends TypertRemoteService {
   async project({ workspaceId }                                ) {
     this.requireOwner()
     return { prismProject: !!this.ctx.workspaceRegistry.get(workspaceId) && this.graph.isPrismProject(workspaceId) }
+  }
+
+  async remoteServer() {
+    this.requireOwner()
+    return loadServer()
+  }
+
+  async testRemoteServer(fields                              ) {
+    this.requireOwner()
+    const { checks } = await testServer(fields, this.ctx.invocation.signal)
+    return { checks }
+  }
+
+  async saveRemoteServer({ fields, revision }                            ) {
+    this.requireOwner()
+    return saveServer(fields, revision, this.ctx.invocation.signal)
+  }
+
+  async openRemoteArtifact({ workspaceId, sessionId, path }                                 ) {
+    this.requireOwner()
+    const workspace = this.ctx.workspaceRegistry.get(workspaceId)
+    const remote = this.ctx.get('prismSshExecution')
+    if (!remote) throw new RemoteError('prism/ssh-unavailable', 'SSH experiments are unavailable in this Host', {})
+    if (!workspace?.sessionIds.includes(sessionId)) throw new RemoteError('prism/session-outside-workspace', 'Session does not belong to this Workspace', {})
+    for (const run of this.graph.read(workspaceId).runs.toReversed()) {
+      if (run.root !== sessionId || !path.startsWith(`ssh-${run.owner}/`)) continue
+      const artifact = run.artifacts.find(item => item.remote && item.path === path)
+      if (!artifact) continue
+      const signal = this.ctx.invocation.signal
+      const bytes = await remote.read(run.owner, path.slice(`ssh-${run.owner}/`.length), signal)
+      if (bytes.length !== artifact.size || createHash('sha256').update(bytes).digest('hex') !== artifact.sha256) {
+        throw new RemoteError('prism/artifact-changed', 'The SSH artifact has changed since it was recorded', {})
+      }
+      const preview = ['experiments', '.prism-ssh-preview', artifact.sha256]
+      for (let length = 1; length <= preview.length; length++) {
+        const directory = resolve(workspace.path, ...preview.slice(0, length))
+        await mkdir(directory).catch(error => { if (error.code !== 'EEXIST') throw error })
+        if (await realpath(directory) !== directory) throw new Error('The preview directory resolved through a symlink')
+      }
+      const local = [...preview, posix.basename(path)].join('/')
+      const destination = resolve(workspace.path, local)
+      const staging = destination + '.' + randomUUID() + '.tmp'
+      try {
+        await writeFile(staging, bytes, { flag: 'wx', mode: 0o600, signal })
+        await rename(staging, destination)
+      } finally {
+        await rm(staging, { force: true })
+      }
+      return { path: local }
+    }
+    throw new RemoteError('prism/unknown-artifact', 'This SSH artifact is not recorded for the research session', {})
   }
 
   async snapshot({ workspaceId, nodeId, sessionId, includeJobs }                         ) {

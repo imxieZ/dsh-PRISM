@@ -27,7 +27,7 @@ const run = z.object({
   job_id: z.string(), owner: z.string(), root: z.string(), status: z.string(),
   summary: z.string(),
   metrics: z.record(z.string(), z.number()).optional(),
-  artifacts: z.array(z.object({ path: z.string(), sha256: z.string(), size: z.number() })),
+  artifacts: z.array(z.object({ path: z.string(), sha256: z.string(), size: z.number(), remote: z.literal(true).optional() })),
 })
 const graph = z.object({
   prismProject: z.literal(true).optional(),
@@ -72,15 +72,16 @@ export async function openGraph(storageDomain                                   
   const handle = await storageDomain.open(domain)
   const projects = handle.table('projects')
   const pending = new Map                          ()
+  const read = (id        )        => structuredClone(projects.get(id) ?? empty())
   return {
     close: () => handle.close(),
-    read: (id        )        => structuredClone(projects.get(id) ?? empty()),
+    read,
     isPrismProject: (id        )          => projects.get(id)?.prismProject === true,
     projectRequestId: (id        )                     => projects.get(id)?.prismProjectRequestId,
     transact   (id        , signal             , update                       )             {
       const operation = (pending.get(id) ?? Promise.resolve()).catch(() => {}).then(async () => {
         signal.throwIfAborted()
-        const state        = structuredClone(projects.get(id) ?? empty())
+        const state = read(id)
         const result = update(state)
         await projects.put(id, state)
         return result
